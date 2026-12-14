@@ -1,0 +1,36 @@
+"""Train, save, reload, and validate a model before release."""
+from pathlib import Path
+import json
+import joblib
+import sklearn
+from sklearn.datasets import load_breast_cancer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
+from sklearn.model_selection import train_test_split
+
+def release():
+    data = load_breast_cancer(as_frame=True)
+    Xtr, Xte, ytr, yte = train_test_split(data.data, data.target, test_size=.2,
+                                          random_state=42, stratify=data.target)
+    model = RandomForestClassifier(n_estimators=200, random_state=42).fit(Xtr, ytr)
+    folder = Path("model_release")
+    folder.mkdir(exist_ok=True)
+    artifact = folder / "classifier.joblib"
+    joblib.dump(model, artifact)
+    loaded = joblib.load(artifact)
+    accuracy = accuracy_score(yte, loaded.predict(Xte))
+    checks = {
+        "artifact_exists": artifact.exists(),
+        "feature_count_matches": loaded.n_features_in_ == Xtr.shape[1],
+        "accuracy_at_least_90_percent": accuracy >= .90
+    }
+    report = {"model": type(loaded).__name__, "sklearn_version": sklearn.__version__,
+              "test_accuracy": round(float(accuracy), 5), "checks": checks,
+              "release_approved": all(checks.values())}
+    (folder / "release_metadata.json").write_text(json.dumps(report, indent=2))
+    print(json.dumps(report, indent=2))
+    if not report["release_approved"]:
+        raise RuntimeError("Release validation failed.")
+
+if __name__ == "__main__":
+    release()
