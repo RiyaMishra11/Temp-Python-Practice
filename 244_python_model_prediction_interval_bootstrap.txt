@@ -1,0 +1,30 @@
+"""Estimate prediction intervals from bootstrap-trained regression models."""
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.datasets import fetch_california_housing
+from sklearn.model_selection import train_test_split
+
+def bootstrap_predict(X_train, y_train, X_new, runs=60, seed=42):
+    rng = np.random.default_rng(seed)
+    predictions = []
+    for run in range(runs):
+        idx = rng.integers(0, len(X_train), len(X_train))
+        model = RandomForestRegressor(n_estimators=80, random_state=run, n_jobs=-1)
+        model.fit(X_train.iloc[idx], y_train.iloc[idx])
+        predictions.append(model.predict(X_new))
+    return np.vstack(predictions)
+
+def summarize(draws):
+    return pd.DataFrame({
+        "mean_prediction": draws.mean(axis=0),
+        "lower_5_percent": np.percentile(draws, 5, axis=0),
+        "upper_95_percent": np.percentile(draws, 95, axis=0)
+    })
+
+if __name__ == "__main__":
+    data = fetch_california_housing(as_frame=True)
+    Xtr, Xte, ytr, _ = train_test_split(data.data, data.target, test_size=.2, random_state=42)
+    draws = bootstrap_predict(Xtr, ytr, Xte.iloc[:8])
+    print(summarize(draws).round(3).to_string(index=False))
+    print("Intervals show model-to-model variation; coverage is not guaranteed.")
