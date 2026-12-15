@@ -1,0 +1,27 @@
+"""248 Model Latency Benchmark. Install: pip install numpy pandas scikit-learn"""
+import time
+import numpy as np
+import pandas as pd
+from sklearn.datasets import load_breast_cancer
+from sklearn.ensemble import RandomForestClassifier
+
+def benchmark_predict(model, X, batch_size=32, repeats=30):
+    if batch_size < 1 or repeats < 1:
+        raise ValueError("batch_size and repeats must be positive")
+    batch = X.iloc[:min(batch_size, len(X))]
+    samples = []
+    for _ in range(repeats):
+        start = time.perf_counter()
+        model.predict(batch)
+        samples.append((time.perf_counter() - start) * 1000)
+    values = np.asarray(samples)
+    return {"batch_size": len(batch), "repeats": repeats,
+            "mean_ms": float(values.mean()), "median_ms": float(np.percentile(values,50)),
+            "p95_ms": float(np.percentile(values,95)), "min_ms": float(values.min()),
+            "max_ms": float(values.max())}
+
+if __name__ == "__main__":
+    data = load_breast_cancer(as_frame=True)
+    model = RandomForestClassifier(n_estimators=120, random_state=42).fit(data.data, data.target)
+    print(pd.Series(benchmark_predict(model, data.data, 32, 40)))
+    print("Results vary by hardware and system load.")
