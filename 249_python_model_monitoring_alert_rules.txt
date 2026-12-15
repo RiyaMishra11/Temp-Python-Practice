@@ -1,0 +1,35 @@
+"""249 Model Monitoring Alert Rules."""
+from dataclasses import dataclass, asdict
+import json
+
+@dataclass
+class Thresholds:
+    minimum_accuracy: float = 0.85
+    maximum_p95_latency_ms: float = 250.0
+    maximum_error_rate: float = 0.02
+    maximum_missing_rate: float = 0.05
+
+def evaluate_metrics(metrics, limits=Thresholds()):
+    rules = {
+        "accuracy": (limits.minimum_accuracy, "min"),
+        "p95_latency_ms": (limits.maximum_p95_latency_ms, "max"),
+        "error_rate": (limits.maximum_error_rate, "max"),
+        "missing_rate": (limits.maximum_missing_rate, "max")
+    }
+    alerts = []
+    for name, (limit, direction) in rules.items():
+        value = metrics.get(name)
+        if value is None:
+            alerts.append({"metric":name, "status":"missing", "message":"Metric not supplied"})
+        elif direction == "min" and value < limit:
+            alerts.append({"metric":name, "status":"alert", "message":f"{name}={value} below {limit}"})
+        elif direction == "max" and value > limit:
+            alerts.append({"metric":name, "status":"alert", "message":f"{name}={value} above {limit}"})
+    return {"healthy": not alerts, "alerts":alerts, "thresholds":asdict(limits)}
+
+if __name__ == "__main__":
+    latest = {"accuracy":0.82, "p95_latency_ms":180, "error_rate":0.01, "missing_rate":0.07}
+    result = evaluate_metrics(latest)
+    print(json.dumps(result, indent=2))
+    if not result["healthy"]:
+        print("Action required: investigate monitoring alerts.")
