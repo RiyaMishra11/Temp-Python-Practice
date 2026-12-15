@@ -1,0 +1,36 @@
+"""247 Data Quality Validation Pipeline. Install: pip install pandas"""
+import pandas as pd
+
+def validate_data(df, required, unique=None, max_null_fraction=0.05, ranges=None):
+    errors, warnings = [], []
+    missing = set(required) - set(df.columns)
+    if missing:
+        return {"passed": False, "errors": [f"Missing columns: {sorted(missing)}"], "warnings": []}
+    for col in required:
+        rate = float(df[col].isna().mean())
+        if rate > max_null_fraction:
+            errors.append(f"{col}: null fraction {rate:.1%} exceeds limit")
+        elif rate:
+            warnings.append(f"{col}: {rate:.1%} null values")
+    for col in unique or []:
+        if col not in df:
+            errors.append(f"{col}: unique-check column missing")
+        elif df[col].duplicated().any():
+            errors.append(f"{col}: duplicate values")
+    for col, (low, high) in (ranges or {}).items():
+        if col not in df:
+            errors.append(f"{col}: range-check column missing")
+            continue
+        values = pd.to_numeric(df[col], errors="coerce")
+        count = int((values.notna() & ((values < low) | (values > high))).sum())
+        if count:
+            errors.append(f"{col}: {count} values outside [{low}, {high}]")
+    return {"passed": not errors, "rows_checked": len(df), "errors": errors, "warnings": warnings}
+
+if __name__ == "__main__":
+    data = pd.DataFrame({"id":[1,2,2], "age":[25,40,150], "income":[30000,None,50000]})
+    report = validate_data(data, ["id","age","income"], unique=["id"],
+                           ranges={"age":(0,110), "income":(0,1000000)})
+    print(report)
+    if not report["passed"]:
+        raise SystemExit("Data checks failed; stop training.")
