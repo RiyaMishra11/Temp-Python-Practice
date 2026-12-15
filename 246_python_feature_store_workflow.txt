@@ -1,0 +1,27 @@
+"""246 Feature Store Workflow. Install: pip install pandas"""
+import pandas as pd
+
+def build_features(events):
+    required = {"customer_id", "event_time", "amount", "event_type"}
+    if required - set(events.columns):
+        raise ValueError(f"Missing columns: {required - set(events.columns)}")
+    df = events.copy()
+    df["event_time"] = pd.to_datetime(df["event_time"], errors="coerce")
+    df["amount"] = pd.to_numeric(df["amount"], errors="coerce").fillna(0)
+    df = df.dropna(subset=["customer_id", "event_time"])
+    out = df.groupby("customer_id").agg(
+        event_count=("event_type", "size"), total_amount=("amount", "sum"),
+        average_amount=("amount", "mean"), first_event=("event_time", "min"),
+        last_event=("event_time", "max")).reset_index()
+    out["active_days"] = (out.last_event.dt.normalize() - out.first_event.dt.normalize()).dt.days + 1
+    return out
+
+def make_training_table(features, labels):
+    return features.merge(labels[["customer_id", "target"]], on="customer_id",
+                          how="inner", validate="one_to_one")
+
+if __name__ == "__main__":
+    events = pd.DataFrame({"customer_id":[1,1,2], "event_time":["2026-01-01","2026-01-03","2026-01-02"],
+                           "amount":[100,50,70], "event_type":["view","buy","view"]})
+    labels = pd.DataFrame({"customer_id":[1,2], "target":[1,0]})
+    print(make_training_table(build_features(events), labels))
