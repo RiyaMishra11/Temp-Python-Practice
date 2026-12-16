@@ -1,0 +1,49 @@
+"""253 ML Pipeline Run Summary. Uses Python standard library only."""
+from dataclasses import dataclass, asdict
+from datetime import datetime, timezone
+from pathlib import Path
+import json, time
+
+@dataclass
+class StepResult:
+    name: str
+    status: str
+    duration_seconds: float
+    details: dict
+
+class PipelineTracker:
+    def __init__(self, run_name):
+        self.run_name = run_name
+        self.started_at = datetime.now(timezone.utc).isoformat()
+        self.steps = []
+
+    def run_step(self, name, function, *args, **kwargs):
+        start = time.perf_counter()
+        status, details = "success", {}
+        try:
+            result = function(*args, **kwargs)
+            details["output_type"] = type(result).__name__
+            return result
+        except Exception as exc:
+            status = "failed"
+            details = {"error_type":type(exc).__name__, "error":str(exc)}
+            raise
+        finally:
+            self.steps.append(StepResult(name,status,round(time.perf_counter()-start,6),details))
+
+    def save(self, path="pipeline_run_summary.json"):
+        report = {"run_name":self.run_name, "started_at":self.started_at,
+            "finished_at":datetime.now(timezone.utc).isoformat(),
+            "overall_status":"success" if all(x.status=="success" for x in self.steps) else "failed",
+            "steps":[asdict(x) for x in self.steps]}
+        Path(path).write_text(json.dumps(report,indent=2),encoding="utf-8")
+        return report
+
+def double_values(values):
+    return [v*2 for v in values]
+
+if __name__ == "__main__":
+    tracker = PipelineTracker("demo-run")
+    doubled = tracker.run_step("transform", double_values, [1,2,3])
+    tracker.run_step("sum", sum, doubled)
+    print(json.dumps(tracker.save(), indent=2))
