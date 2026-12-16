@@ -1,0 +1,33 @@
+"""252 Prediction Data Schema Guard. Install: pip install pandas scikit-learn"""
+from sklearn.datasets import load_iris
+from sklearn.ensemble import RandomForestClassifier
+
+class PredictionSchema:
+    def __init__(self, training_data):
+        self.columns = list(training_data.columns)
+        self.dtypes = training_data.dtypes.astype(str).to_dict()
+
+    def validate(self, incoming):
+        errors = []
+        missing, extra = set(self.columns)-set(incoming.columns), set(incoming.columns)-set(self.columns)
+        if missing: errors.append(f"Missing columns: {sorted(missing)}")
+        if extra: errors.append(f"Unexpected columns: {sorted(extra)}")
+        for col in set(self.columns).intersection(incoming.columns):
+            if str(incoming[col].dtype) != self.dtypes[col]:
+                errors.append(f"{col}: expected {self.dtypes[col]}, got {incoming[col].dtype}")
+        return {"valid":not errors, "errors":errors}
+
+    def prepare(self, incoming):
+        result = self.validate(incoming)
+        if not result["valid"]:
+            raise ValueError("; ".join(result["errors"]))
+        return incoming[self.columns].copy()
+
+if __name__ == "__main__":
+    data = load_iris(as_frame=True)
+    X, y = data.data, data.target
+    model = RandomForestClassifier(random_state=42).fit(X,y)
+    guard = PredictionSchema(X)
+    batch = guard.prepare(X.iloc[:3])
+    print(guard.validate(batch))
+    print("Predictions:", model.predict(batch))
