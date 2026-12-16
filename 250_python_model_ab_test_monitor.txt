@@ -1,0 +1,24 @@
+"""250 Model A/B Test Monitor. Install: pip install pandas scikit-learn"""
+import pandas as pd
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+
+def compare_variants(df):
+    required = {"variant", "actual", "prediction"}
+    if not required.issubset(df.columns):
+        raise ValueError(f"Required columns: {required}")
+    rows = []
+    for name, group in df.groupby("variant"):
+        y, p = group.actual, group.prediction
+        rows.append({"variant": name, "rows": len(group),
+                     "accuracy": accuracy_score(y,p),
+                     "precision": precision_score(y,p,zero_division=0),
+                     "recall": recall_score(y,p,zero_division=0),
+                     "f1": f1_score(y,p,zero_division=0)})
+    return pd.DataFrame(rows).sort_values("f1", ascending=False)
+
+if __name__ == "__main__":
+    data = pd.DataFrame({"variant":["A"]*6+["B"]*6,
+        "actual":[1,0,1,1,0,0]*2,
+        "prediction":[1,0,0,1,0,1,1,0,1,1,0,0]})
+    print(compare_variants(data).round(3).to_string(index=False))
+    print("Use randomized assignment and adequate sample sizes for reliable experiments.")
