@@ -1,0 +1,21 @@
+"""254 Model Fairness Audit. Install: pip install pandas scikit-learn"""
+import pandas as pd
+from sklearn.metrics import accuracy_score, precision_score, recall_score
+
+def fairness_audit(df, group="group", actual="actual", predicted="prediction"):
+    needed = {group, actual, predicted}
+    if not needed.issubset(df.columns):
+        raise ValueError(f"Missing columns: {needed-set(df.columns)}")
+    output = []
+    for name, part in df.groupby(group):
+        output.append({"group":name, "samples":len(part),
+            "accuracy":accuracy_score(part[actual],part[predicted]),
+            "precision":precision_score(part[actual],part[predicted],zero_division=0),
+            "recall":recall_score(part[actual],part[predicted],zero_division=0)})
+    return pd.DataFrame(output)
+
+if __name__ == "__main__":
+    demo = pd.DataFrame({"group":["G1"]*4+["G2"]*4,
+      "actual":[1,0,1,0]*2, "prediction":[1,0,0,0,1,0,1,0]})
+    print(fairness_audit(demo).round(3).to_string(index=False))
+    print("Review group metrics in context; this audit alone does not establish unfairness.")
