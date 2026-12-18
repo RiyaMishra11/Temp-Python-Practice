@@ -1,0 +1,42 @@
+"""259 - ML Data Contract and Schema Versioning"""
+from dataclasses import dataclass
+from typing import Any
+
+@dataclass
+class Field:
+    kind: type
+    required: bool = True
+
+CONTRACTS = {
+    "v1": {"age": Field(int), "annual_income": Field(float), "region": Field(str)},
+    "v2": {
+        "age": Field(int), "annual_income": Field(float), "region": Field(str),
+        "customer_tenure_months": Field(int, required=False),
+    },
+}
+
+def validate_record(record: dict[str, Any], version: str) -> list[str]:
+    if version not in CONTRACTS:
+        return [f"Unsupported schema version: {version}"]
+    schema = CONTRACTS[version]
+    errors = []
+    unknown = set(record) - set(schema)
+    missing = {name for name, field in schema.items()
+               if field.required and name not in record}
+    if unknown:
+        errors.append(f"Unknown fields: {sorted(unknown)}")
+    if missing:
+        errors.append(f"Missing required fields: {sorted(missing)}")
+    for name, value in record.items():
+        if name in schema and value is not None:
+            expected = schema[name].kind
+            if expected is int and isinstance(value, bool):
+                errors.append(f"{name} must be int, not bool")
+            elif not isinstance(value, expected):
+                errors.append(f"{name} must be {expected.__name__}")
+    return errors
+
+sample = {"age": 24, "annual_income": 52000.0, "region": "North"}
+for version in ("v1", "v2"):
+    issues = validate_record(sample, version)
+    print(version, "VALID" if not issues else issues)
