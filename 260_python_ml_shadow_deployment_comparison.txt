@@ -1,0 +1,27 @@
+"""260 - ML Shadow Deployment Prediction Comparison"""
+from dataclasses import dataclass
+from statistics import mean
+
+@dataclass
+class Prediction:
+    request_id: str
+    score: float
+
+production = [
+    Prediction("r1", 0.22), Prediction("r2", 0.81),
+    Prediction("r3", 0.47), Prediction("r4", 0.66),
+]
+shadow = [
+    Prediction("r1", 0.25), Prediction("r2", 0.77),
+    Prediction("r3", 0.52), Prediction("r4", 0.64),
+]
+prod_by_id = {p.request_id: p.score for p in production}
+shadow_by_id = {p.request_id: p.score for p in shadow}
+shared_ids = sorted(set(prod_by_id) & set(shadow_by_id))
+if not shared_ids:
+    raise ValueError("No matching request IDs to compare")
+differences = [abs(prod_by_id[k] - shadow_by_id[k]) for k in shared_ids]
+print(f"Matched requests: {len(shared_ids)}")
+print(f"Mean absolute score difference: {mean(differences):.4f}")
+print(f"Maximum absolute score difference: {max(differences):.4f}")
+print("Shadow predictions are evaluation-only; production decisions stay unchanged.")
