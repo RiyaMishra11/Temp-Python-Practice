@@ -1,0 +1,27 @@
+"""258 - ML Feature Store Point-in-Time Checks"""
+import pandas as pd
+
+events = pd.DataFrame({
+    "event_id": [1, 2, 3],
+    "customer_id": ["A", "A", "B"],
+    "prediction_time": pd.to_datetime([
+        "2026-01-10 10:00", "2026-01-12 09:00", "2026-01-11 12:00"
+    ]),
+})
+features = pd.DataFrame({
+    "customer_id": ["A", "A", "A", "B", "B"],
+    "feature_time": pd.to_datetime([
+        "2026-01-09 08:00", "2026-01-10 11:00", "2026-01-11 08:00",
+        "2026-01-10 10:00", "2026-01-12 10:00"
+    ]),
+    "account_score": [0.61, 0.90, 0.72, 0.44, 0.99],
+})
+joined = pd.merge_asof(
+    events.sort_values("prediction_time"),
+    features.sort_values("feature_time"),
+    left_on="prediction_time", right_on="feature_time",
+    by="customer_id", direction="backward", allow_exact_matches=True,
+)
+assert (joined["feature_time"] <= joined["prediction_time"]).all()
+print(joined)
+print("\nPoint-in-time check passed: no future feature rows were used.")
