@@ -1,0 +1,30 @@
+"""261 - ML Canary Release Evaluation"""
+from dataclasses import dataclass
+
+@dataclass
+class ReleaseMetrics:
+    cohort: str
+    requests: int
+    error_rate: float
+    p95_latency_ms: float
+    business_metric: float
+
+baseline = ReleaseMetrics("baseline", 10000, 0.012, 180, 0.084)
+canary = ReleaseMetrics("canary", 1200, 0.014, 195, 0.086)
+MAX_ERROR_RATE = 0.020
+MAX_P95_LATENCY_MS = 220
+MIN_REQUESTS = 500
+
+checks = {
+    "enough traffic": canary.requests >= MIN_REQUESTS,
+    "error rate within limit": canary.error_rate <= MAX_ERROR_RATE,
+    "latency within limit": canary.p95_latency_ms <= MAX_P95_LATENCY_MS,
+}
+print(f"Baseline: {baseline}")
+print(f"Canary:   {canary}")
+for name, passed in checks.items():
+    print(f"{'PASS' if passed else 'FAIL'} - {name}")
+if all(checks.values()):
+    print("\nTechnical guardrails passed. Review statistical uncertainty and business impact before rollout.")
+else:
+    print("\nDo not expand rollout until failed guardrails are investigated.")
