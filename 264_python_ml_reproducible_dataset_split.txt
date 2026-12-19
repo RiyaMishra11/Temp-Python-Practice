@@ -1,0 +1,21 @@
+"""264 - Reproducible Dataset Split."""
+import numpy as np
+
+def split_indices(n_rows, train=.70, validation=.15, seed=42):
+    if n_rows < 3 or not (0 < train < 1 and 0 < validation < 1 and train + validation < 1):
+        raise ValueError("Use at least 3 rows and valid split fractions")
+    idx = np.random.default_rng(seed).permutation(n_rows)
+    n_train, n_val = int(n_rows * train), int(n_rows * validation)
+    train_idx = idx[:n_train]
+    val_idx = idx[n_train:n_train+n_val]
+    test_idx = idx[n_train+n_val:]
+    assert not (set(train_idx) & set(val_idx))
+    assert not (set(train_idx) & set(test_idx))
+    assert not (set(val_idx) & set(test_idx))
+    return train_idx, val_idx, test_idx
+
+train, validation, test = split_indices(1000)
+print("Train:", len(train))
+print("Validation:", len(validation))
+print("Test:", len(test))
+print("Total:", len(train) + len(validation) + len(test))
