@@ -1,0 +1,13 @@
+"""265 - ML Prediction Latency Percentiles."""
+import numpy as np
+
+latencies_ms = np.array([42,48,51,53,55,57,60,62,65,68,70,72,75,78,82,90,105,130,175,240], dtype=float)
+if latencies_ms.size == 0 or np.any(latencies_ms < 0):
+    raise ValueError("Latency samples must be non-empty and non-negative")
+p50, p90, p95, p99 = np.percentile(latencies_ms, [50, 90, 95, 99])
+slo_p95_ms = 200
+print("Requests measured:", latencies_ms.size)
+print(f"Mean: {np.mean(latencies_ms):.1f} ms")
+print(f"P50: {p50:.1f} ms | P90: {p90:.1f} ms")
+print(f"P95: {p95:.1f} ms | P99: {p99:.1f} ms")
+print("P95 SLO:", "PASS" if p95 <= slo_p95_ms else "FAIL")
