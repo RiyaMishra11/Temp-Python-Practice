@@ -1,0 +1,20 @@
+"""262 - ML Model Drift Monitor: compare score distributions using PSI."""
+import numpy as np
+
+def psi(expected, actual, bins=10):
+    expected, actual = np.asarray(expected), np.asarray(actual)
+    edges = np.unique(np.quantile(expected, np.linspace(0, 1, bins + 1)))
+    if len(edges) < 2:
+        return 0.0
+    edges[0], edges[-1] = -np.inf, np.inf
+    e = np.histogram(expected, edges)[0] / len(expected)
+    a = np.histogram(actual, edges)[0] / len(actual)
+    e, a = np.clip(e, 1e-6, None), np.clip(a, 1e-6, None)
+    return float(np.sum((a-e) * np.log(a/e)))
+
+rng = np.random.default_rng(42)
+baseline = rng.beta(2, 5, 2000)
+recent = rng.beta(2.5, 4.5, 2000)
+score = psi(baseline, recent)
+print(f"Prediction-score PSI: {score:.4f}")
+print("Low shift" if score < .10 else "Moderate shift: investigate" if score < .25 else "Large shift: investigate")
