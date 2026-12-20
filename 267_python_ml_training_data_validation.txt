@@ -1,0 +1,65 @@
+# 267 - ML Training Data Validation
+# Check a tabular dataset for missing values, duplicate rows, and invalid ranges.
+
+import pandas as pd
+
+
+def validate_training_data(
+    df: pd.DataFrame,
+    required_columns: list,
+    numeric_ranges: dict | None = None,
+) -> dict:
+    issues = []
+
+    missing_columns = [column for column in required_columns if column not in df.columns]
+    if missing_columns:
+        issues.append({"type": "missing_columns", "columns": missing_columns})
+
+    if df.empty:
+        issues.append({"type": "empty_dataset"})
+
+    duplicate_count = int(df.duplicated().sum())
+    if duplicate_count:
+        issues.append({"type": "duplicate_rows", "count": duplicate_count})
+
+    present_required = [c for c in required_columns if c in df.columns]
+    missing_counts = df[present_required].isna().sum()
+    for column, count in missing_counts.items():
+        if count:
+            issues.append({"type": "missing_values", "column": column, "count": int(count)})
+
+    for column, bounds in (numeric_ranges or {}).items():
+        if column not in df.columns:
+            issues.append({"type": "range_column_missing", "column": column})
+            continue
+        low, high = bounds
+        values = pd.to_numeric(df[column], errors="coerce")
+        invalid = values.notna() & ((values < low) | (values > high))
+        if invalid.any():
+            issues.append({
+                "type": "out_of_range",
+                "column": column,
+                "count": int(invalid.sum()),
+                "allowed_range": [low, high],
+            })
+
+    return {
+        "valid": len(issues) == 0,
+        "rows": int(len(df)),
+        "columns": int(len(df.columns)),
+        "issues": issues,
+    }
+
+
+if __name__ == "__main__":
+    sample = pd.DataFrame({
+        "age": [22, 35, 150, 41],
+        "monthly_spend": [1200, 2500, 900, None],
+        "target": [0, 1, 0, 1],
+    })
+    result = validate_training_data(
+        sample,
+        required_columns=["age", "monthly_spend", "target"],
+        numeric_ranges={"age": (0, 110), "monthly_spend": (0, 100000)},
+    )
+    print(result)
