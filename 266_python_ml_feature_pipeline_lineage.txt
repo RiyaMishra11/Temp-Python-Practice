@@ -1,0 +1,48 @@
+# 266 - ML Feature Pipeline Lineage
+# Track which source datasets and transformations produced each feature.
+
+from dataclasses import dataclass, asdict
+from datetime import datetime, timezone
+import json
+from typing import List
+
+
+@dataclass
+class FeatureStep:
+    name: str
+    source: str
+    transformation: str
+    version: str
+
+
+class FeatureLineage:
+    def __init__(self, pipeline_name: str):
+        self.pipeline_name = pipeline_name
+        self.steps: List[FeatureStep] = []
+
+    def add_step(self, name: str, source: str, transformation: str,
+                 version: str = "1.0") -> None:
+        if not all([name.strip(), source.strip(), transformation.strip()]):
+            raise ValueError("Step fields cannot be empty.")
+        self.steps.append(FeatureStep(name, source, transformation, version))
+
+    def report(self) -> dict:
+        return {
+            "pipeline": self.pipeline_name,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "step_count": len(self.steps),
+            "steps": [asdict(step) for step in self.steps],
+        }
+
+    def save(self, path: str) -> None:
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump(self.report(), file, indent=2)
+
+
+if __name__ == "__main__":
+    lineage = FeatureLineage("customer_risk_features")
+    lineage.add_step("customer_age", "customers.csv", "calculate age from date_of_birth")
+    lineage.add_step("purchase_total", "orders.csv", "sum completed order amounts")
+    lineage.add_step("days_since_order", "orders.csv", "days between latest order and today")
+    print(json.dumps(lineage.report(), indent=2))
+    lineage.save("feature_lineage.json")
