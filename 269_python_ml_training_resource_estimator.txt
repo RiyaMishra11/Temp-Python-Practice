@@ -1,0 +1,42 @@
+# 269 - ML Training Resource Estimator
+# Estimate approximate memory needs for a dense numeric dataset.
+
+import math
+
+
+def estimate_dataset_memory(
+    rows: int,
+    columns: int,
+    bytes_per_value: int = 8,
+    copies_in_memory: float = 2.0,
+) -> dict:
+    if rows <= 0 or columns <= 0:
+        raise ValueError("rows and columns must be positive.")
+    if bytes_per_value not in (1, 2, 4, 8, 16):
+        raise ValueError("bytes_per_value must be a common numeric width.")
+    if copies_in_memory < 1:
+        raise ValueError("copies_in_memory must be at least 1.")
+
+    raw_bytes = rows * columns * bytes_per_value
+    estimated_bytes = math.ceil(raw_bytes * copies_in_memory)
+
+    return {
+        "rows": rows,
+        "columns": columns,
+        "bytes_per_value": bytes_per_value,
+        "raw_size_mb": round(raw_bytes / (1024 ** 2), 2),
+        "estimated_working_memory_mb": round(estimated_bytes / (1024 ** 2), 2),
+        "estimated_working_memory_gb": round(estimated_bytes / (1024 ** 3), 3),
+        "note": "Approximation for dense numeric data; model and framework overhead may add more.",
+    }
+
+
+if __name__ == "__main__":
+    estimate = estimate_dataset_memory(
+        rows=1_000_000,
+        columns=80,
+        bytes_per_value=8,
+        copies_in_memory=3.0,
+    )
+    for key, value in estimate.items():
+        print(f"{key}: {value}")
