@@ -1,0 +1,30 @@
+import pandas as pd
+
+def audit_temporal_leakage(df, prediction_time_col, feature_time_cols):
+    required = [prediction_time_col, *feature_time_cols]
+    missing = [c for c in required if c not in df.columns]
+    if missing:
+        raise ValueError(f"Missing columns: {missing}")
+    prediction = pd.to_datetime(df[prediction_time_col], errors="coerce")
+    if prediction.isna().any():
+        raise ValueError("Invalid prediction timestamps.")
+    results = []
+    for col in feature_time_cols:
+        feature_time = pd.to_datetime(df[col], errors="coerce")
+        future = feature_time > prediction
+        results.append({
+            "feature_column": col,
+            "invalid_timestamps": int(feature_time.isna().sum()),
+            "future_timestamps": int(future.sum()),
+            "potential_leakage": bool(future.any()),
+        })
+    return pd.DataFrame(results)
+
+if __name__ == "__main__":
+    sample = pd.DataFrame({
+        "prediction_time": ["2026-01-10", "2026-01-12", "2026-01-15"],
+        "profile_updated": ["2026-01-09", "2026-01-13", "2026-01-14"],
+        "last_order": ["2026-01-08", "2026-01-11", "2026-01-16"],
+    })
+    print(audit_temporal_leakage(sample, "prediction_time",
+                                 ["profile_updated", "last_order"]))
