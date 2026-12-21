@@ -1,0 +1,23 @@
+import pandas as pd
+
+def resolve_duplicates(df, key_columns=None, keep="first"):
+    if keep not in ("first", "last"):
+        raise ValueError("keep must be 'first' or 'last'.")
+    subset = key_columns or list(df.columns)
+    missing = [c for c in subset if c not in df.columns]
+    if missing:
+        raise ValueError(f"Unknown key columns: {missing}")
+    mask = df.duplicated(subset=subset, keep=False)
+    duplicate_rows = df.loc[mask].copy()
+    cleaned = df.drop_duplicates(subset=subset, keep=keep).reset_index(drop=True)
+    return cleaned, duplicate_rows
+
+if __name__ == "__main__":
+    sample = pd.DataFrame({
+        "customer_id": [101, 102, 101, 103, 102],
+        "city": ["Delhi", "Noida", "Delhi", "Gonda", "Noida"],
+        "score": [0.72, 0.81, 0.72, 0.65, 0.81],
+    })
+    clean, duplicates = resolve_duplicates(sample, ["customer_id"], keep="last")
+    print("Cleaned data:\n", clean)
+    print("\nDuplicate records:\n", duplicates)
