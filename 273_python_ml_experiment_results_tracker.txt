@@ -1,0 +1,44 @@
+import csv
+import math
+from pathlib import Path
+
+class ExperimentTracker:
+    def __init__(self):
+        self.runs = []
+
+    def log_run(self, run_name, model, metrics):
+        if not run_name.strip() or not model.strip():
+            raise ValueError("Run name and model are required.")
+        if not metrics:
+            raise ValueError("At least one metric is required.")
+        clean = {}
+        for name, value in metrics.items():
+            number = float(value)
+            if not math.isfinite(number):
+                raise ValueError(f"Metric {name} must be finite.")
+            clean[name] = number
+        self.runs.append({"run_name": run_name, "model": model, **clean})
+
+    def leaderboard(self, metric, higher_is_better=True):
+        eligible = [r for r in self.runs if metric in r]
+        return sorted(eligible, key=lambda r: r[metric],
+                      reverse=higher_is_better)
+
+    def export_csv(self, path):
+        if not self.runs:
+            raise ValueError("No runs to export.")
+        columns = list(dict.fromkeys(k for r in self.runs for k in r))
+        with Path(path).open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=columns)
+            writer.writeheader()
+            writer.writerows(self.runs)
+
+if __name__ == "__main__":
+    tracker = ExperimentTracker()
+    tracker.log_run("run_001", "RandomForest", {"accuracy": 0.91, "f1": 0.89})
+    tracker.log_run("run_002", "GradientBoosting", {"accuracy": 0.93, "f1": 0.90})
+    tracker.log_run("run_003", "LogisticRegression", {"accuracy": 0.88, "f1": 0.86})
+    print("Accuracy leaderboard:")
+    for rank, run in enumerate(tracker.leaderboard("accuracy"), 1):
+        print(rank, run)
+    tracker.export_csv("ml_experiment_results.csv")
