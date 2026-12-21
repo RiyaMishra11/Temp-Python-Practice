@@ -1,0 +1,28 @@
+def validate_record(record, schema):
+    errors = []
+    for field, expected_type in schema.items():
+        if field not in record:
+            errors.append({"field": field, "issue": "missing"})
+            continue
+        value = record[field]
+        valid = isinstance(value, expected_type)
+        if expected_type is int and isinstance(value, bool):
+            valid = False
+        if not valid:
+            errors.append({
+                "field": field,
+                "issue": "wrong_type",
+                "expected": expected_type.__name__,
+                "received": type(value).__name__,
+            })
+    unexpected = sorted(set(record) - set(schema))
+    return {
+        "valid": not errors and not unexpected,
+        "errors": errors,
+        "unexpected_fields": unexpected,
+    }
+
+if __name__ == "__main__":
+    schema = {"age": int, "income": float, "city": str}
+    example = {"age": 28, "income": 42000.0, "city": "Delhi", "extra": 1}
+    print(validate_record(example, schema))
