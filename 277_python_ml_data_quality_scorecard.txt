@@ -1,0 +1,31 @@
+import pandas as pd
+
+def create_quality_scorecard(df):
+    if df.empty:
+        raise ValueError("Cannot score an empty dataset.")
+    total_cells = df.shape[0] * df.shape[1]
+    missing_cells = int(df.isna().sum().sum())
+    duplicate_rows = int(df.duplicated().sum())
+    completeness = 1 - missing_cells / total_cells if total_cells else 0
+    uniqueness = 1 - duplicate_rows / len(df)
+    columns = [{
+        "column": str(c),
+        "missing_count": int(df[c].isna().sum()),
+        "missing_percentage": round(100 * df[c].isna().mean(), 2),
+        "distinct_values": int(df[c].nunique(dropna=True)),
+    } for c in df.columns]
+    return {
+        "row_count": int(len(df)), "column_count": int(len(df.columns)),
+        "missing_cells": missing_cells, "duplicate_rows": duplicate_rows,
+        "completeness_score": round(completeness * 100, 2),
+        "row_uniqueness_score": round(uniqueness * 100, 2),
+        "columns": columns,
+    }
+
+if __name__ == "__main__":
+    sample = pd.DataFrame({
+        "age": [24, 31, 31, None, 42],
+        "city": ["Delhi", "Noida", "Noida", "Gonda", "Delhi"],
+        "income": [25000, 42000, 42000, 18000, None],
+    })
+    print(create_quality_scorecard(sample))
