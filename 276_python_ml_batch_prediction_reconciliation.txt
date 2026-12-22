@@ -1,0 +1,22 @@
+import pandas as pd
+
+def reconcile_batch(input_ids, prediction_ids):
+    inputs = pd.Series(input_ids, name="record_id")
+    predictions = pd.Series(prediction_ids, name="record_id")
+    duplicate_inputs = inputs[inputs.duplicated(keep=False)].unique().tolist()
+    duplicate_predictions = predictions[predictions.duplicated(keep=False)].unique().tolist()
+    input_set, prediction_set = set(inputs), set(predictions)
+    return {
+        "input_count": int(len(inputs)),
+        "prediction_count": int(len(predictions)),
+        "missing_prediction_ids": sorted(input_set - prediction_set),
+        "unexpected_prediction_ids": sorted(prediction_set - input_set),
+        "duplicate_input_ids": sorted(duplicate_inputs),
+        "duplicate_prediction_ids": sorted(duplicate_predictions),
+        "reconciled": input_set == prediction_set and not duplicate_inputs
+                      and not duplicate_predictions and len(inputs) == len(predictions),
+    }
+
+if __name__ == "__main__":
+    print(reconcile_batch(["R01", "R02", "R03", "R04"],
+                          ["R01", "R02", "R04", "R04", "R05"]))
