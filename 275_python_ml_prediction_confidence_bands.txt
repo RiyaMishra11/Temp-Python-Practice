@@ -1,0 +1,23 @@
+import numpy as np
+import pandas as pd
+
+def assign_confidence_band(probabilities, low=0.60, high=0.85):
+    if not 0 <= low < high <= 1:
+        raise ValueError("Require 0 <= low < high <= 1.")
+    values = np.asarray(probabilities, dtype=float)
+    if not np.isfinite(values).all() or ((values < 0) | (values > 1)).any():
+        raise ValueError("Probabilities must be finite and between 0 and 1.")
+    labels = np.where(values < low, "low", np.where(values < high, "medium", "high"))
+    return pd.DataFrame({"probability": values, "confidence_band": labels})
+
+def confidence_summary(results):
+    counts = results["confidence_band"].value_counts()
+    total = len(results)
+    return {band: {"count": int(counts.get(band, 0)),
+                   "percentage": round(100 * counts.get(band, 0) / total, 2) if total else 0}
+            for band in ("low", "medium", "high")}
+
+if __name__ == "__main__":
+    result = assign_confidence_band([0.22, 0.61, 0.78, 0.91, 0.48, 0.86])
+    print(result.to_string(index=False))
+    print(confidence_summary(result))
