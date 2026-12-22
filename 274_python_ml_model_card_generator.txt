@@ -1,0 +1,27 @@
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+def build_model_card(name, version, purpose, training_data, metrics, limitations):
+    if not all(str(x).strip() for x in (name, version, purpose, training_data)):
+        raise ValueError("Required model-card fields cannot be empty.")
+    if not metrics:
+        raise ValueError("Provide at least one metric.")
+    return {
+        "model_name": name, "version": version, "purpose": purpose,
+        "training_data": training_data,
+        "evaluation_metrics": {k: float(v) for k, v in metrics.items()},
+        "limitations": list(limitations),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+if __name__ == "__main__":
+    card = build_model_card(
+        "Customer Churn Classifier", "1.0.0",
+        "Estimate customer churn probability.",
+        "An anonymized historical customer dataset.",
+        {"accuracy": 0.91, "precision": 0.88, "recall": 0.86},
+        ["Performance may change as customer behaviour changes."]
+    )
+    Path("model_card.json").write_text(json.dumps(card, indent=2), encoding="utf-8")
+    print(json.dumps(card, indent=2))
