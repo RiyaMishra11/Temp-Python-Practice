@@ -1,0 +1,28 @@
+import pandas as pd
+
+def numeric_outlier_profile(df,multiplier=1.5):
+    if multiplier<=0:
+        raise ValueError("IQR multiplier must be positive.")
+    numeric=df.select_dtypes(include="number")
+    if numeric.empty:
+        raise ValueError("No numeric columns found.")
+    rows=[]
+    for col in numeric.columns:
+        values=numeric[col].dropna()
+        if values.empty:
+            rows.append({"feature":str(col),"rows_checked":0,"outlier_count":0})
+            continue
+        q1,q3=values.quantile(.25),values.quantile(.75)
+        iqr=q3-q1
+        low,high=q1-multiplier*iqr,q3+multiplier*iqr
+        count=int(((values<low)|(values>high)).sum())
+        rows.append({"feature":str(col),"rows_checked":len(values),
+                     "lower_bound":float(low),"upper_bound":float(high),
+                     "outlier_count":count,
+                     "outlier_percentage":round(100*count/len(values),2)})
+    return pd.DataFrame(rows)
+
+if __name__=="__main__":
+    sample=pd.DataFrame({"income":[18000,22000,25000,27000,30000,250000],
+                         "age":[21,24,29,31,35,42]})
+    print(numeric_outlier_profile(sample).to_string(index=False))
