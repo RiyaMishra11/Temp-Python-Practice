@@ -1,0 +1,17 @@
+import pandas as pd
+
+def group_rare_categories(series,minimum_frequency=2,rare_label="Other"):
+    if minimum_frequency<1:
+        raise ValueError("minimum_frequency must be at least 1.")
+    if not rare_label:
+        raise ValueError("rare_label cannot be empty.")
+    counts=series.value_counts(dropna=True)
+    common=counts[counts>=minimum_frequency].index
+    result=series.copy()
+    rare=result.notna() & ~result.isin(common)
+    result.loc[rare]=rare_label
+    return result
+
+if __name__=="__main__":
+    cities=pd.Series(["Delhi","Delhi","Noida","Gonda","Lucknow","Noida",None])
+    print(group_rare_categories(cities,minimum_frequency=2).value_counts(dropna=False))
