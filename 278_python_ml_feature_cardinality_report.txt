@@ -1,0 +1,19 @@
+import pandas as pd
+
+def feature_cardinality_report(df):
+    if df.empty:
+        raise ValueError("Dataset must contain at least one row.")
+    rows=[]
+    for col in df.columns:
+        distinct=int(df[col].nunique(dropna=True))
+        non_missing=int(df[col].notna().sum())
+        rows.append({"feature":str(col),"dtype":str(df[col].dtype),
+                     "distinct_values":distinct,"non_missing_values":non_missing,
+                     "cardinality_ratio":round(distinct/non_missing,4) if non_missing else 0,
+                     "is_constant":distinct<=1})
+    return pd.DataFrame(rows).sort_values("cardinality_ratio",ascending=False)
+
+if __name__=="__main__":
+    data=pd.DataFrame({"city":["Delhi","Noida","Delhi","Gonda"],
+                       "segment":["A","A","A","A"],"customer_id":[1,2,3,4]})
+    print(feature_cardinality_report(data).to_string(index=False))
