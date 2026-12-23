@@ -1,0 +1,28 @@
+import numpy as np
+
+def check_prediction_output(input_ids,output_ids,predictions,minimum=None,maximum=None):
+    values=np.asarray(predictions,dtype=float)
+    input_ids=list(input_ids)
+    output_ids=list(output_ids)
+    issues=[]
+    if len(output_ids)!=len(values):
+        issues.append("Output ID count does not match prediction count.")
+    if len(input_ids)!=len(output_ids):
+        issues.append("Input and output record counts differ.")
+    if len(set(input_ids))!=len(input_ids):
+        issues.append("Input IDs contain duplicates.")
+    if len(set(output_ids))!=len(output_ids):
+        issues.append("Output IDs contain duplicates.")
+    if set(input_ids)!=set(output_ids):
+        issues.append("Input and output ID sets do not match.")
+    if not np.isfinite(values).all():
+        issues.append("Predictions contain NaN or infinite values.")
+    if minimum is not None and (values<minimum).any():
+        issues.append("Some predictions are below the allowed minimum.")
+    if maximum is not None and (values>maximum).any():
+        issues.append("Some predictions are above the allowed maximum.")
+    return {"valid":not issues,"prediction_count":len(values),"issues":issues}
+
+if __name__=="__main__":
+    print(check_prediction_output(["P01","P02","P03"],["P01","P02","P03"],
+                                  [0.15,0.82,0.47],minimum=0,maximum=1))
