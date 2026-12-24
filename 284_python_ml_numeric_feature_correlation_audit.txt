@@ -1,0 +1,30 @@
+import pandas as pd
+
+def high_correlation_pairs(df, threshold=0.85, method="pearson"):
+    if not 0 < threshold <= 1:
+        raise ValueError("threshold must be greater than 0 and at most 1.")
+    if method not in ("pearson", "spearman", "kendall"):
+        raise ValueError("Unsupported correlation method.")
+    numeric = df.select_dtypes(include="number")
+    if numeric.shape[1] < 2:
+        raise ValueError("At least two numeric columns are required.")
+    corr = numeric.corr(method=method)
+    pairs = []
+    cols = list(corr.columns)
+    for i in range(len(cols)):
+        for j in range(i + 1, len(cols)):
+            value = corr.iloc[i, j]
+            if pd.notna(value) and abs(value) >= threshold:
+                pairs.append({"feature_1": str(cols[i]), "feature_2": str(cols[j]),
+                              "correlation": round(float(value), 4),
+                              "absolute_correlation": round(abs(float(value)), 4)})
+    return pd.DataFrame(pairs, columns=[
+        "feature_1", "feature_2", "correlation", "absolute_correlation"
+    ]).sort_values("absolute_correlation", ascending=False).reset_index(drop=True)
+
+if __name__ == "__main__":
+    data = pd.DataFrame({"income":[20,25,30,35,40,45],
+                         "annual":[240,300,360,420,480,540],
+                         "age":[19,24,29,34,39,44],
+                         "score":[55,62,58,71,69,80]})
+    print(high_correlation_pairs(data).to_string(index=False))
