@@ -1,0 +1,21 @@
+import pandas as pd
+
+def missingness_audit(df, warning_threshold=0.30):
+    if df.empty:
+        raise ValueError("Dataset must contain at least one row.")
+    if not 0 <= warning_threshold <= 1:
+        raise ValueError("warning_threshold must be between 0 and 1.")
+    report = pd.DataFrame({
+        "feature": df.columns.astype(str),
+        "missing_count": df.isna().sum().values,
+        "missing_fraction": df.isna().mean().values,
+    })
+    report["missing_percentage"] = (report["missing_fraction"] * 100).round(2)
+    report["warning"] = report["missing_fraction"] >= warning_threshold
+    return report.sort_values("missing_fraction", ascending=False).reset_index(drop=True)
+
+if __name__ == "__main__":
+    data = pd.DataFrame({"age":[21,25,None,32,28],
+                         "income":[25000,None,None,42000,31000],
+                         "city":["Delhi","Noida","Gonda",None,"Delhi"]})
+    print(missingness_audit(data).to_string(index=False))
